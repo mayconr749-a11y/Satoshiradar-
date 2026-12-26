@@ -8,8 +8,8 @@ try:
 except Exception:
     st.set_page_config(page_title="SatoshiRadar", page_icon="📡", layout="centered")
 
-# ================= CENTRAL DE COMISSÕES E REDES (COLE SEUS LINKS AQUI) =================
-LINK_INSTAGRAM = "https://instagram.com"  # <-- TROQUE PELO SEU @ DO INSTAGRAM
+# ================= CENTRAL DE COMISSÕES E REDES =================
+LINK_INSTAGRAM = "https://instagram.com"
 LINK_BINANCE = "https://binance.com"
 LINK_MERCADO_BITCOIN = "https://mercadobitcoin.com.br"
 LINK_BIPA = "https://bipa.app"
@@ -33,18 +33,25 @@ def formatar_moeda(valor, simbolo="R$"):
     formatado = f"{valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
     return f"{simbolo} {formatado}"
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=180)
 def obter_cotacao():
+    headers = {"User-Agent": "Mozilla/5.0 (SatoshiRadar/1.0)"}
+    # Tentativa 1: CoinGecko API
     try:
-        r = requests.get(
-            "https://coingecko.com",
-            params={"ids": "bitcoin", "vs_currencies": "brl,usd"},
-            headers={"User-Agent": "SatoshiRadarApp/1.0"},
-            timeout=10
-        )
+        url_cg = "https://" + "https://coingecko.com"
+        r = requests.get(url_cg, params={"ids": "bitcoin", "vs_currencies": "brl,usd"}, headers=headers, timeout=8)
         if r.status_code == 200:
             d = r.json()["bitcoin"]
-            return d["brl"], d["usd"]
+            return float(d["brl"]), float(d["usd"])
+    except Exception:
+        pass
+    # Tentativa 2 (Backup automático): AwesomeAPI / Coinbase
+    try:
+        url_aw = "https://" + "https://awesomeapi.com.br/last/BTC-BRL,BTC-USD"
+        r = requests.get(url_aw, headers=headers, timeout=8)
+        if r.status_code == 200:
+            d = r.json()
+            return float(d["BTCBRL"]["bid"]), float(d["BTCUSD"]["bid"])
     except Exception:
         pass
     return None, None
@@ -68,7 +75,7 @@ if brl and usd:
     c1.metric("🟢 Bitcoin (Real)", formatar_moeda(brl, "R$"))
     c2.metric("🟢 Bitcoin (Dólar)", formatar_moeda(usd, "US$"))
 else:
-    st.warning("📴 Modo Offline ativo — conecte-se à internet para atualizar a cotação.")
+    st.warning("📴 Não foi possível atualizar a cotação agora. Tente recarregar a página.")
 
 st.markdown("---")
 t_notas, t_alarme, t_rastrear, t_compra, t_mapa, t_gamer, t_vip = st.tabs([
@@ -146,7 +153,7 @@ with t_rastrear:
         st.code(end)
     if st.button("Consultar na Blockchain", type="primary", use_container_width=True) and end:
         try:
-            url_mempool = f"https://mempool.space{end.strip()}"
+            url_mempool = "https://" + "mempool.space/api/address/" + end.strip()
             r = requests.get(url_mempool, timeout=10)
             if r.status_code == 200:
                 ch = r.json()["chain_stats"]
@@ -185,10 +192,11 @@ with t_mapa:
     cid = st.text_input("Digite sua Cidade e Estado:", value="Timon, MA")
     if st.button("Buscar no Mapa", use_container_width=True) and cid:
         try:
+            url_mapa = "https://" + "nominatim.openstreetmap.org/search"
             g = requests.get(
-                "https://openstreetmap.org",
+                url_mapa,
                 params={"q": cid, "format": "json", "limit": 1},
-                headers={"User-Agent": "SatoshiRadarApp/1.0 (contato@satoshiradar.app)"},
+                headers={"User-Agent": "SatoshiRadarApp/1.0 (suporte@satoshiradar.app)"},
                 timeout=10
             ).json()
             if g:
@@ -211,12 +219,3 @@ with t_gamer:
     g1.link_button("🎁 Codiguin FF", "https://garena.com", use_container_width=True)
     g2.link_button("🕹️ Jogos Grátis Epic", "https://epicgames.com", use_container_width=True)
     g3.link_button("💎 Recarga FF", "https://recargajogo.com.br", use_container_width=True)
-    a1, a2 = st.columns(2)
-    a1.link_button("📺 Crunchyroll", "https://crunchyroll.com", use_container_width=True)
-    a2.link_button("▶️ Animes no YouTube", "https://youtube.com", use_container_width=True)
-    l1, l2 = st.columns(2)
-    l1.link_button("📦 Ofertas Amazon", LINK_AMAZON_GEEK, use_container_width=True)
-    l2.link_button("🛍️ Ofertas Shopee", LINK_SHOPEE_GAMER, use_container_width=True)
-
-with t_vip:
-    st.subheader("🔔 SatoshiRadar VIP e Redes")
