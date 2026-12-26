@@ -1,75 +1,194 @@
-import streamlit as st
+import streamlit as stta(ttl=300)
+def obter_cotacao_btc():import streamlit as st
 import requests
 import pandas as pd
 from datetime import datetime, time as dt_time
-import streamlit.components.v1 as components
 
-st.set_page_config(
-    page_title="SatoshiRadar | Explorador, Notas & Gamer",
-    page_icon="📡",
-    layout="centered"
-)
+st.set_page_config(page_title="SatoshiRadar", page_icon="📡", layout="centered")
 
-# ==============================================================================
-# CENTRAL DE COMISSOES - COLE SEUS LINKS DE AFILIADO/INDICACAO ABAIXO
-# ==============================================================================
+# ================= CENTRAL DE COMISSOES (COLE SEUS LINKS AQUI) =================
 LINK_BINANCE = "https://binance.com"
 LINK_MERCADO_BITCOIN = "https://mercadobitcoin.com.br"
 LINK_BIPA = "https://bipa.app"
 LINK_FOXBIT = "https://foxbit.com.br"
-
 LINK_LEDGER = "https://ledger.com"
 LINK_TREZOR = "https://trezor.io"
-
 LINK_AMAZON_GEEK = "https://amazon.com.br"
 LINK_SHOPEE_GAMER = "https://shopee.com.br"
-
 LINK_ASSINATURA_VIP = "https://t.me"
-# ==============================================================================
 
-st.markdown("""
-<style>
-    .samsung-note {
-        padding: 14px;
-        border-radius: 14px;
-        margin-bottom: 12px;
-        color: #ffffff;
-        border-left: 5px solid #f7931a;
-    }
-    .note-title { font-size: 1.02rem; font-weight: 700; margin-bottom: 5px; }
-    .note-body { font-size: 0.90rem; opacity: 0.92; margin-bottom: 8px; white-space: pre-wrap; }
-    .note-footer { font-size: 0.76rem; opacity: 0.75; display: flex; justify-content: space-between; }
-</style>
-""", unsafe_allow_html=True)
-
-if "notas_desbloqueadas" not in st.session_state:
-    st.session_state.notas_desbloqueadas = False
-
+if "notas_ok" not in st.session_state:
+    st.session_state.notas_ok = False
 if "notas_btc" not in st.session_state:
     st.session_state.notas_btc = [
-        {
-            "titulo": "🎯 Meta Principal",
-            "texto": "Acumular fracoes de Bitcoin toda semana sem mexer nas contas de casa.",
-            "btc": 0.00500000,
-            "cor": "#1e293b",
-            "data": "Exemplo"
-        },
-        {
-            "titulo": "🛡️ Checklist de Seguranca",
-            "texto": "1. Ativar autenticacao 2FA.\n2. Nunca compartilhar senhas com ninguem.",
-            "btc": 0.0,
-            "cor": "#2d2417",
-            "data": "Exemplo"
-        }
+        {"titulo": "🎯 Meta Principal", "texto": "Acumular Bitcoin toda semana.", "btc": 0.005, "data": "Exemplo"}
     ]
-
-if "alarme_dia" not in st.session_state:
-    st.session_state.alarme_dia = dt_time(8, 0)
-if "alarme_noite" not in st.session_state:
-    st.session_state.alarme_noite = dt_time(21, 0)
+if "pontos_jogo" not in st.session_state:
+    st.session_state.pontos_jogo = 0
 
 @st.cache_data(ttl=300)
-def obter_cotacao_btc():
+def obter_cotacao():
+    try:
+        r = requests.get("https://coingecko.com", timeout=5)
+        if r.status_code == 200:
+            d = r.json()["bitcoin"]
+            return d["brl"], d["usd"]
+    except Exception:
+        pass
+    return None, None
+
+col1, col2 = st.columns([1, 2.5])
+with col1:
+    try:
+        st.image("satoshi.png", width=130)
+    except Exception:
+        st.markdown("# 📡")
+with col2:
+    st.title("SatoshiRadar")
+    st.write("Rastreador on-chain, notas protegidas, alarme BTC, mapa local e espaço gamer. **Sem anúncios.**")
+
+with st.expander("📲 Baixar / Instalar no Celular (Android e iPhone)"):
+    st.write("**Android (Chrome):** Toque nos 3 pontinhos (⋮) -> *Adicionar à tela inicial*.")
+    st.write("**iPhone (Safari):** Toque em *Compartilhar* -> *Adicionar à Tela de Início*.")
+
+brl, usd = obter_cotacao()
+if brl and usd:
+    c1, c2 = st.columns(2)
+    c1.metric("🟢 Bitcoin (BRL)", f"R$ {brl:,.2f}")
+    c2.metric("🟢 Bitcoin (USD)", f"US$ {usd:,.2f}")
+else:
+    st.warning("📴 Modo Offline ativo — conecte-se para atualizar a cotação.")
+
+st.markdown("---")
+t_notas, t_alarme, t_rastrear, t_compra, t_mapa, t_gamer, t_vip = st.tabs([
+    "🔐 Notas", "⏰ Alarme", "🔍 Rastrear", "💱 Comprar", "📍 Mapa", "🎮 Jogos", "🔔 VIP"
+])
+
+with t_notas:
+    st.subheader("🔐 Cofre de Notas & Controle BTC")
+    if not st.session_state.notas_ok:
+        st.info("Use a digital do aparelho e toque abaixo para liberar suas anotações.")
+        if st.button("🔓 Desbloquear Minhas Notas", type="primary", use_container_width=True):
+            st.session_state.notas_ok = True
+            st.rerun()
+    else:
+        if st.button("🔒 Bloquear Cofre"):
+            st.session_state.notas_ok = False
+            st.rerun()
+        with st.form("fn", clear_on_submit=True):
+            tit = st.text_input("Título:")
+            txt = st.text_area("Anotação:")
+            btc_v = st.number_input("BTC guardado:", min_value=0.0, format="%.8f")
+            if st.form_submit_button("Salvar Cartão", type="primary"):
+                if tit or txt:
+                    st.session_state.notas_btc.insert(0, {"titulo": tit or "Nota", "texto": txt, "btc": btc_v, "data": datetime.now().strftime("%d/%m")})
+                    st.rerun()
+        texto_download = "=== SATOSHIRADAR - MINHAS NOTAS ===\n\n"
+        for i, n in enumerate(st.session_state.notas_btc):
+            st.info(f"**{n['titulo']}** ({n['btc']:.8f} BTC)\n\n{n['texto']}")
+            texto_download += f"{n['titulo']} - {n['btc']:.8f} BTC: {n['texto']}\n"
+            if st.button("Apagar", key=f"d_{i}"):
+                st.session_state.notas_btc.pop(i)
+                st.rerun()
+        st.download_button("📥 Baixar Notas para Ler Offline (.txt)", texto_download, file_name="SatoshiRadar_Notas.txt", use_container_width=True)
+
+with t_alarme:
+    st.subheader("⏰ Despertador Bitcoin (Dia & Noite)")
+    c1, c2 = st.columns(2)
+    with c1:
+        hd = st.time_input("☀️ Horário Diurno:", value=dt_time(8, 0))
+        ad = st.toggle("Ativar Alarme Dia")
+    with c2:
+        hn = st.time_input("🌙 Horário Noturno:", value=dt_time(21, 0))
+        an = st.toggle("Ativar Alarme Noite")
+    if ad or an:
+        st.success(f"🔋 Alarme programado: ☀️ {hd.strftime('%H:%M') if ad else 'OFF'} | 🌙 {hn.strftime('%H:%M') if an else 'OFF'}")
+    else:
+        st.info("💤 Alarmes desligados (zero gasto de bateria).")
+
+with t_rastrear:
+    st.subheader("🔍 Rastrear Carteira")
+    ex = {
+        "Bloco Gênesis (Satoshi)": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+        "Hal Finney (2009)": "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S",
+        "Baleia 79.957 BTC": "1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF"
+    }
+    op = st.selectbox("Exemplos:", ["Digitar"] + list(ex.keys()))
+    end = st.text_input("Endereço BTC:") if op == "Digitar" else ex[op]
+    if op != "Digitar":
+        st.code(end)
+    if st.button("Consultar Blockchain", type="primary", use_container_width=True) and end:
+        try:
+            r = requests.get(f"https://mempool.space{end.strip()}", timeout=10)
+            if r.status_code == 200:
+                ch = r.json()["chain_stats"]
+                rec, gas = ch["funded_txo_sum"] / 1e8, ch["spent_txo_sum"] / 1e8
+                sal = rec - gas
+                st.success(f"Saldo: **{sal:,.4f} BTC**" + (f" (R$ {sal * brl:,.2f})" if brl else ""))
+                st.download_button("📥 Baixar Consulta (.txt)", f"Endereco: {end}\nSaldo: {sal:.8f} BTC", file_name="carteira.txt", use_container_width=True)
+            else:
+                st.error("Endereço inválido.")
+        except Exception:
+            st.warning("📴 Sem internet para consultar agora.")
+
+with t_compra:
+    st.subheader("💱 Comprar, Vender & Carteiras")
+    vb = st.number_input("Simular em Reais (R$):", min_value=10.0, value=100.0)
+    if brl:
+        st.info(f"🪙 Aproximadamente **{vb / brl:.8f} BTC**")
+    c1, c2 = st.columns(2)
+    c1.link_button("🟡 Binance", LINK_BINANCE, type="primary", use_container_width=True)
+    c1.link_button("⚡ Bipa", LINK_BIPA, use_container_width=True)
+    c2.link_button("🟠 Mercado Bitcoin", LINK_MERCADO_BITCOIN, use_container_width=True)
+    c2.link_button("🦊 Foxbit", LINK_FOXBIT, use_container_width=True)
+    st.markdown("---")
+    w1, w2 = st.columns(2)
+    w1.link_button("🔒 Carteira Ledger", LINK_LEDGER, use_container_width=True)
+    w2.link_button("🛡️ Carteira Trezor", LINK_TREZOR, use_container_width=True)
+
+with t_mapa:
+    st.subheader("📍 Pontos BTC na Sua Cidade")
+    cid = st.text_input("Cidade e Estado:", value="Timon, MA")
+    if st.button("Buscar no Mapa", use_container_width=True) and cid:
+        try:
+            g = requests.get(
+                f"https://openstreetmap.org{cid}&format=json&limit=1",
+                headers={"User-Agent": "SatoshiRadar/1.0"},
+                timeout=10
+            ).json()
+            if g:
+                lat, lon = float(g[0]["lat"]), float(g[0]["lon"])
+                st.map(pd.DataFrame([{"lat": lat, "lon": lon}]))
+                st.info("Use a aba **💱 Comprar** para negociar via Pix na sua região.")
+        except Exception:
+            st.warning("📴 Sem internet para carregar o mapa.")
+
+with t_gamer:
+    st.subheader("🎮 Desafio Satoshi & Links Oficiais")
+    st.metric("🪙 Blocos Minerados no Clique", st.session_state.pontos_jogo)
+    if st.button("⛏️ Minerar +1 Bloco (Toque Rápido)", type="primary", use_container_width=True):
+        st.session_state.pontos_jogo += 1
+        st.rerun()
+    st.markdown("---")
+    g1, g2, g3 = st.columns(3)
+    g1.link_button("🎁 Codiguin FF", "https://garena.com", use_container_width=True)
+    g2.link_button("🕹️ Epic Grátis", "https://epicgames.com", use_container_width=True)
+    g3.link_button("💎 Recarga FF", "https://recargajogo.com.br", use_container_width=True)
+    a1, a2 = st.columns(2)
+    a1.link_button("📺 Crunchyroll", "https://crunchyroll.com", use_container_width=True)
+    a2.link_button("▶️ Animes YouTube", "https://youtube.com", use_container_width=True)
+    l1, l2 = st.columns(2)
+    l1.link_button("📦 Ofertas Amazon", LINK_AMAZON_GEEK, use_container_width=True)
+    l2.link_button("🛍️ Ofertas Shopee", LINK_SHOPEE_GAMER, use_container_width=True)
+
+with t_vip:
+    st.subheader("🔔 SatoshiRadar VIP")
+    st.write("Receba alertas em tempo real no Telegram quando carteiras antigas movimentarem.")
+    st.link_button("Assinar Alertas VIP", LINK_ASSINATURA_VIP, type="primary", use_container_width=True)
+
+st.markdown("---")
+st.caption("⚖️ Aviso Legal: Dados públicos para fins educacionais e organização pessoal.")
+
     try:
         resp = requests.get(
             "https://coingecko.com",
@@ -228,13 +347,5 @@ with aba_notas:
                 <button onclick="salvarOffline()" style="background:#f7931a; color:#000; font-weight:bold; border:none; padding:8px 14px; border-radius:8px; cursor:pointer;">
                     💾 Salvar no Celular
                 </button>
-                <button onclick="baixarTxtOffline()" style="background:#30363d; color:#fff; font-weight:bold; border:none; padding:8px 14px; border-radius:8px; cursor:pointer;">
-                    📥 Baixar Arquivo (.txt)
-                </button>
-                <span id="status_save" style="font-size:12px; color:#3fb950;"></span>
-            </div>
-        </div>
-        <script>
-            const caixa = document.getElementById("nota_offline");
-            caixa.value = localStorage.getItem("satoshiradar_notas_offline") || "";
+                <button onclick="baixarTxtOffline()" style="background:#30363d; color:#fff; font-weight:bold; border:no
 
