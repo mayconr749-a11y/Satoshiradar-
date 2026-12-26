@@ -3,9 +3,13 @@ import requests
 import pandas as pd
 from datetime import datetime, time as dt_time
 
-st.set_page_config(page_title="SatoshiRadar", page_icon="📡", layout="centered")
+try:
+    st.set_page_config(page_title="SatoshiRadar", page_icon="satoshi.png", layout="centered")
+except Exception:
+    st.set_page_config(page_title="SatoshiRadar", page_icon="📡", layout="centered")
 
-# ================= CENTRAL DE COMISSÕES (COLE SEUS LINKS AQUI) =================
+# ================= CENTRAL DE COMISSÕES E REDES (COLE SEUS LINKS AQUI) =================
+LINK_INSTAGRAM = "https://instagram.com"  # <-- TROQUE PELO SEU @ DO INSTAGRAM
 LINK_BINANCE = "https://binance.com"
 LINK_MERCADO_BITCOIN = "https://mercadobitcoin.com.br"
 LINK_BIPA = "https://bipa.app"
@@ -34,7 +38,9 @@ def obter_cotacao():
     try:
         r = requests.get(
             "https://coingecko.com",
-            timeout=5
+            params={"ids": "bitcoin", "vs_currencies": "brl,usd"},
+            headers={"User-Agent": "SatoshiRadarApp/1.0"},
+            timeout=10
         )
         if r.status_code == 200:
             d = r.json()["bitcoin"]
@@ -43,15 +49,14 @@ def obter_cotacao():
         pass
     return None, None
 
-col1, col2 = st.columns([1, 2.5])
-with col1:
-    try:
-        st.image("satoshi.png", width=130)
-    except Exception:
-        st.markdown("# 📡")
-with col2:
-    st.title("SatoshiRadar")
-    st.write("Rastreador on-chain, notas protegidas, alarme BTC, mapa local e espaço gamer. **Sem anúncios.**")
+# ================= CABEÇALHO COM SUA IMAGEM =================
+try:
+    st.image("satoshi.png", use_container_width=True)
+except Exception:
+    st.title("📡 SatoshiRadar")
+
+st.write("Rastreador on-chain, notas protegidas, alarme BTC, mapa local e espaço gamer. **Sem anúncios.**")
+st.link_button("📸 Seguir no Instagram", LINK_INSTAGRAM, use_container_width=True)
 
 with st.expander("📲 Baixar / Instalar no Celular (Android e iPhone)"):
     st.write("**Android (Chrome):** Toque nos 3 pontinhos (⋮) → *Adicionar à tela inicial*.")
@@ -141,7 +146,8 @@ with t_rastrear:
         st.code(end)
     if st.button("Consultar na Blockchain", type="primary", use_container_width=True) and end:
         try:
-            r = requests.get(f"https://mempool.space{end.strip()}", timeout=10)
+            url_mempool = f"https://mempool.space{end.strip()}"
+            r = requests.get(url_mempool, timeout=10)
             if r.status_code == 200:
                 ch = r.json()["chain_stats"]
                 rec, gas = ch["funded_txo_sum"] / 1e8, ch["spent_txo_sum"] / 1e8
@@ -157,7 +163,7 @@ with t_rastrear:
             else:
                 st.error("Endereço inválido ou não encontrado.")
         except Exception:
-            st.warning("📴 Sem conexão com a internet para consultar agora.")
+            st.warning("📴 Erro de conexão ao consultar a carteira. Tente novamente.")
 
 with t_compra:
     st.subheader("💱 Comprar, Vender e Carteiras Seguras")
@@ -180,8 +186,9 @@ with t_mapa:
     if st.button("Buscar no Mapa", use_container_width=True) and cid:
         try:
             g = requests.get(
-                f"https://openstreetmap.org{cid}&format=json&limit=1",
-                headers={"User-Agent": "SatoshiRadar/1.0"},
+                "https://openstreetmap.org",
+                params={"q": cid, "format": "json", "limit": 1},
+                headers={"User-Agent": "SatoshiRadarApp/1.0 (contato@satoshiradar.app)"},
                 timeout=10
             ).json()
             if g:
@@ -191,7 +198,7 @@ with t_mapa:
             else:
                 st.warning("Cidade não encontrada. Tente colocar o nome completo e o estado.")
         except Exception:
-            st.warning("📴 Sem conexão com a internet para carregar o mapa.")
+            st.warning("📴 Erro ao carregar o mapa. Tente novamente em alguns segundos.")
 
 with t_gamer:
     st.subheader("🎮 Desafio Satoshi e Links Oficiais")
@@ -212,9 +219,4 @@ with t_gamer:
     l2.link_button("🛍️ Ofertas Shopee", LINK_SHOPEE_GAMER, use_container_width=True)
 
 with t_vip:
-    st.subheader("🔔 SatoshiRadar VIP")
-    st.write("Receba alertas em tempo real no Telegram quando carteiras antigas movimentarem.")
-    st.link_button("Assinar Alertas VIP", LINK_ASSINATURA_VIP, type="primary", use_container_width=True)
-
-st.markdown("---")
-st.caption("⚖️ Aviso Legal: Dados públicos para fins educacionais e organização pessoal.")
+    st.subheader("🔔 SatoshiRadar VIP e Redes")
