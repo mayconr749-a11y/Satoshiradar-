@@ -5,7 +5,7 @@ from datetime import datetime, time as dt_time
 
 st.set_page_config(page_title="SatoshiRadar", page_icon="📡", layout="centered")
 
-# ================= CENTRAL DE COMISSOES (COLE SEUS LINKS AQUI) =================
+# ================= CENTRAL DE COMISSÕES (COLE SEUS LINKS AQUI) =================
 LINK_BINANCE = "https://binance.com"
 LINK_MERCADO_BITCOIN = "https://mercadobitcoin.com.br"
 LINK_BIPA = "https://bipa.app"
@@ -25,10 +25,17 @@ if "notas_btc" not in st.session_state:
 if "pontos_jogo" not in st.session_state:
     st.session_state.pontos_jogo = 0
 
+def formatar_moeda(valor, simbolo="R$"):
+    formatado = f"{valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return f"{simbolo} {formatado}"
+
 @st.cache_data(ttl=300)
 def obter_cotacao():
     try:
-        r = requests.get("https://coingecko.com", timeout=5)
+        r = requests.get(
+            "https://coingecko.com",
+            timeout=5
+        )
         if r.status_code == 200:
             d = r.json()["bitcoin"]
             return d["brl"], d["usd"]
@@ -47,16 +54,16 @@ with col2:
     st.write("Rastreador on-chain, notas protegidas, alarme BTC, mapa local e espaço gamer. **Sem anúncios.**")
 
 with st.expander("📲 Baixar / Instalar no Celular (Android e iPhone)"):
-    st.write("**Android (Chrome):** Toque nos 3 pontinhos (⋮) -> *Adicionar à tela inicial*.")
-    st.write("**iPhone (Safari):** Toque em *Compartilhar* -> *Adicionar à Tela de Início*.")
+    st.write("**Android (Chrome):** Toque nos 3 pontinhos (⋮) → *Adicionar à tela inicial*.")
+    st.write("**iPhone (Safari):** Toque em *Compartilhar* → *Adicionar à Tela de Início*.")
 
 brl, usd = obter_cotacao()
 if brl and usd:
     c1, c2 = st.columns(2)
-    c1.metric("🟢 Bitcoin (BRL)", f"R$ {brl:,.2f}")
-    c2.metric("🟢 Bitcoin (USD)", f"US$ {usd:,.2f}")
+    c1.metric("🟢 Bitcoin (Real)", formatar_moeda(brl, "R$"))
+    c2.metric("🟢 Bitcoin (Dólar)", formatar_moeda(usd, "US$"))
 else:
-    st.warning("📴 Modo Offline ativo — conecte-se para atualizar a cotação.")
+    st.warning("📴 Modo Offline ativo — conecte-se à internet para atualizar a cotação.")
 
 st.markdown("---")
 t_notas, t_alarme, t_rastrear, t_compra, t_mapa, t_gamer, t_vip = st.tabs([
@@ -64,9 +71,9 @@ t_notas, t_alarme, t_rastrear, t_compra, t_mapa, t_gamer, t_vip = st.tabs([
 ])
 
 with t_notas:
-    st.subheader("🔐 Cofre de Notas & Controle BTC")
+    st.subheader("🔐 Cofre de Notas e Controle de BTC")
     if not st.session_state.notas_ok:
-        st.info("Use a digital do aparelho e toque abaixo para liberar suas anotações.")
+        st.info("Use a biometria do seu aparelho e toque abaixo para liberar suas anotações.")
         if st.button("🔓 Desbloquear Minhas Notas", type="primary", use_container_width=True):
             st.session_state.notas_ok = True
             st.rerun()
@@ -75,12 +82,20 @@ with t_notas:
             st.session_state.notas_ok = False
             st.rerun()
         with st.form("fn", clear_on_submit=True):
-            tit = st.text_input("Título:")
-            txt = st.text_area("Anotação:")
-            btc_v = st.number_input("BTC guardado:", min_value=0.0, format="%.8f")
-            if st.form_submit_button("Salvar Cartão", type="primary"):
+            tit = st.text_input("Título da anotação:")
+            txt = st.text_area("Escreva sua anotação:")
+            btc_v = st.number_input("Quantidade de BTC guardada:", min_value=0.0, format="%.8f")
+            if st.form_submit_button("Salvar Anotação", type="primary"):
                 if tit or txt:
-                    st.session_state.notas_btc.insert(0, {"titulo": tit or "Nota", "texto": txt, "btc": btc_v, "data": datetime.now().strftime("%d/%m")})
+                    st.session_state.notas_btc.insert(
+                        0,
+                        {
+                            "titulo": tit or "Nota",
+                            "texto": txt,
+                            "btc": btc_v,
+                            "data": datetime.now().strftime("%d/%m")
+                        }
+                    )
                     st.rerun()
         texto_download = "=== SATOSHIRADAR - MINHAS NOTAS ===\n\n"
         for i, n in enumerate(st.session_state.notas_btc):
@@ -89,52 +104,66 @@ with t_notas:
             if st.button("Apagar", key=f"d_{i}"):
                 st.session_state.notas_btc.pop(i)
                 st.rerun()
-        st.download_button("📥 Baixar Notas para Ler Offline (.txt)", texto_download, file_name="SatoshiRadar_Notas.txt", use_container_width=True)
+        st.download_button(
+            "📥 Baixar Notas para Ler Offline (.txt)",
+            texto_download,
+            file_name="SatoshiRadar_Notas.txt",
+            use_container_width=True
+        )
 
 with t_alarme:
-    st.subheader("⏰ Despertador Bitcoin (Dia & Noite)")
+    st.subheader("⏰ Despertador Bitcoin (Dia e Noite)")
     c1, c2 = st.columns(2)
     with c1:
         hd = st.time_input("☀️ Horário Diurno:", value=dt_time(8, 0))
-        ad = st.toggle("Ativar Alarme Dia")
+        ad = st.toggle("Ativar Alarme do Dia")
     with c2:
         hn = st.time_input("🌙 Horário Noturno:", value=dt_time(21, 0))
-        an = st.toggle("Ativar Alarme Noite")
+        an = st.toggle("Ativar Alarme da Noite")
     if ad or an:
-        st.success(f"🔋 Alarme programado: ☀️ {hd.strftime('%H:%M') if ad else 'OFF'} | 🌙 {hn.strftime('%H:%M') if an else 'OFF'}")
+        st.success(
+            f"🔋 Alarme programado: ☀️ {hd.strftime('%H:%M') if ad else 'Desligado'} | "
+            f"🌙 {hn.strftime('%H:%M') if an else 'Desligado'}"
+        )
     else:
-        st.info("💤 Alarmes desligados (zero gasto de bateria).")
+        st.info("💤 Alarmes desligados (zero consumo de bateria).")
 
 with t_rastrear:
-    st.subheader("🔍 Rastrear Carteira")
+    st.subheader("🔍 Rastrear Carteira Bitcoin")
     ex = {
         "Bloco Gênesis (Satoshi)": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
         "Hal Finney (2009)": "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S",
         "Baleia 79.957 BTC": "1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF"
     }
-    op = st.selectbox("Exemplos:", ["Digitar"] + list(ex.keys()))
-    end = st.text_input("Endereço BTC:") if op == "Digitar" else ex[op]
-    if op != "Digitar":
+    op = st.selectbox("Escolha uma carteira ou digite:", ["Digitar endereço manualmente"] + list(ex.keys()))
+    end = st.text_input("Endereço da Carteira BTC:") if op == "Digitar endereço manualmente" else ex[op]
+    if op != "Digitar endereço manualmente":
         st.code(end)
-    if st.button("Consultar Blockchain", type="primary", use_container_width=True) and end:
+    if st.button("Consultar na Blockchain", type="primary", use_container_width=True) and end:
         try:
             r = requests.get(f"https://mempool.space{end.strip()}", timeout=10)
             if r.status_code == 200:
                 ch = r.json()["chain_stats"]
                 rec, gas = ch["funded_txo_sum"] / 1e8, ch["spent_txo_sum"] / 1e8
                 sal = rec - gas
-                st.success(f"Saldo: **{sal:,.4f} BTC**" + (f" (R$ {sal * brl:,.2f})" if brl else ""))
-                st.download_button("📥 Baixar Consulta (.txt)", f"Endereco: {end}\nSaldo: {sal:.8f} BTC", file_name="carteira.txt", use_container_width=True)
+                valor_brl = f" ({formatar_moeda(sal * brl, 'R$')})" if brl else ""
+                st.success(f"Saldo atual: **{sal:,.4f} BTC**{valor_brl}")
+                st.download_button(
+                    "📥 Baixar Comprovante da Consulta (.txt)",
+                    f"Endereço: {end}\nSaldo: {sal:.8f} BTC",
+                    file_name="carteira_btc.txt",
+                    use_container_width=True
+                )
             else:
-                st.error("Endereço inválido.")
+                st.error("Endereço inválido ou não encontrado.")
         except Exception:
-            st.warning("📴 Sem internet para consultar agora.")
+            st.warning("📴 Sem conexão com a internet para consultar agora.")
 
 with t_compra:
-    st.subheader("💱 Comprar, Vender & Carteiras")
-    vb = st.number_input("Simular em Reais (R$):", min_value=10.0, value=100.0)
+    st.subheader("💱 Comprar, Vender e Carteiras Seguras")
+    vb = st.number_input("Simular compra em Reais (R$):", min_value=10.0, value=100.0)
     if brl:
-        st.info(f"🪙 Aproximadamente **{vb / brl:.8f} BTC**")
+        st.info(f"🪙 Você recebe aproximadamente **{vb / brl:.8f} BTC**")
     c1, c2 = st.columns(2)
     c1.link_button("🟡 Binance", LINK_BINANCE, type="primary", use_container_width=True)
     c1.link_button("⚡ Bipa", LINK_BIPA, use_container_width=True)
@@ -146,8 +175,8 @@ with t_compra:
     w2.link_button("🛡️ Carteira Trezor", LINK_TREZOR, use_container_width=True)
 
 with t_mapa:
-    st.subheader("📍 Pontos BTC na Sua Cidade")
-    cid = st.text_input("Cidade e Estado:", value="Timon, MA")
+    st.subheader("📍 Pontos Bitcoin na Sua Cidade")
+    cid = st.text_input("Digite sua Cidade e Estado:", value="Timon, MA")
     if st.button("Buscar no Mapa", use_container_width=True) and cid:
         try:
             g = requests.get(
@@ -158,12 +187,14 @@ with t_mapa:
             if g:
                 lat, lon = float(g[0]["lat"]), float(g[0]["lon"])
                 st.map(pd.DataFrame([{"lat": lat, "lon": lon}]))
-                st.info("Use a aba **💱 Comprar** para negociar via Pix na sua região.")
+                st.info("Use a aba **💱 Comprar** para negociar Bitcoin via Pix na sua região.")
+            else:
+                st.warning("Cidade não encontrada. Tente colocar o nome completo e o estado.")
         except Exception:
-            st.warning("📴 Sem internet para carregar o mapa.")
+            st.warning("📴 Sem conexão com a internet para carregar o mapa.")
 
 with t_gamer:
-    st.subheader("🎮 Desafio Satoshi & Links Oficiais")
+    st.subheader("🎮 Desafio Satoshi e Links Oficiais")
     st.metric("🪙 Blocos Minerados no Clique", st.session_state.pontos_jogo)
     if st.button("⛏️ Minerar +1 Bloco (Toque Rápido)", type="primary", use_container_width=True):
         st.session_state.pontos_jogo += 1
@@ -171,11 +202,11 @@ with t_gamer:
     st.markdown("---")
     g1, g2, g3 = st.columns(3)
     g1.link_button("🎁 Codiguin FF", "https://garena.com", use_container_width=True)
-    g2.link_button("🕹️ Epic Grátis", "https://epicgames.com", use_container_width=True)
+    g2.link_button("🕹️ Jogos Grátis Epic", "https://epicgames.com", use_container_width=True)
     g3.link_button("💎 Recarga FF", "https://recargajogo.com.br", use_container_width=True)
     a1, a2 = st.columns(2)
     a1.link_button("📺 Crunchyroll", "https://crunchyroll.com", use_container_width=True)
-    a2.link_button("▶️ Animes YouTube", "https://youtube.com", use_container_width=True)
+    a2.link_button("▶️ Animes no YouTube", "https://youtube.com", use_container_width=True)
     l1, l2 = st.columns(2)
     l1.link_button("📦 Ofertas Amazon", LINK_AMAZON_GEEK, use_container_width=True)
     l2.link_button("🛍️ Ofertas Shopee", LINK_SHOPEE_GAMER, use_container_width=True)
