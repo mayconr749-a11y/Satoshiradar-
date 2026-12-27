@@ -3,12 +3,9 @@ import requests
 import pandas as pd
 from datetime import datetime, time as dt_time
 
-try:
-    st.set_page_config(page_title="SatoshiRadar", page_icon="satoshi.png", layout="centered")
-except Exception:
-    st.set_page_config(page_title="SatoshiRadar", page_icon="📡", layout="centered")
+st.set_page_config(page_title="SatoshiRadar", page_icon="📡", layout="centered")
 
-# ================= CENTRAL DE COMISSÕES E REDES =================
+# ================= CENTRAL DE COMISSOES E REDES =================
 LINK_INSTAGRAM = "https://instagram.com"
 LINK_BINANCE = "https://binance.com"
 LINK_MERCADO_BITCOIN = "https://mercadobitcoin.com.br"
@@ -33,34 +30,50 @@ def formatar_moeda(valor, simbolo="R$"):
     formatado = f"{valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
     return f"{simbolo} {formatado}"
 
-@st.cache_data(ttl=180)
+@st.cache_data(ttl=120)
 def obter_cotacao():
-    headers = {"User-Agent": "Mozilla/5.0 (SatoshiRadar/1.0)"}
-    # Tentativa 1: CoinGecko API
+    headers = {"User-Agent": "Mozilla/5.0"}
+    # Fonte 1: Blockchain.info
     try:
-        url_cg = "https://" + "https://coingecko.com"
-        r = requests.get(url_cg, params={"ids": "bitcoin", "vs_currencies": "brl,usd"}, headers=headers, timeout=8)
+        d1 = ".".join(["blockchain", "info"])
+        r = requests.get("https://" + d1 + "/ticker", headers=headers, timeout=8)
         if r.status_code == 200:
-            d = r.json()["bitcoin"]
-            return float(d["brl"]), float(d["usd"])
+            dados = r.json()
+            return float(dados["BRL"]["last"]), float(dados["USD"]["last"])
     except Exception:
         pass
-    # Tentativa 2 (Backup automático): AwesomeAPI / Coinbase
+    # Fonte 2: CoinGecko
     try:
-        url_aw = "https://" + "https://awesomeapi.com.br/last/BTC-BRL,BTC-USD"
-        r = requests.get(url_aw, headers=headers, timeout=8)
+        d2 = ".".join(["api", "coingecko", "com"])
+        r = requests.get(
+            "https://" + d2 + "/api/v3/simple/price",
+            params={"ids": "bitcoin", "vs_currencies": "brl,usd"},
+            headers=headers,
+            timeout=8
+        )
         if r.status_code == 200:
-            d = r.json()
-            return float(d["BTCBRL"]["bid"]), float(d["BTCUSD"]["bid"])
+            dados = r.json()["bitcoin"]
+            return float(dados["brl"]), float(dados["usd"])
     except Exception:
         pass
     return None, None
 
-# ================= CABEÇALHO COM SUA IMAGEM =================
-try:
-    st.image("satoshi.png", use_container_width=True)
-except Exception:
+# ================= CABECALHO COM IMAGEM =================
+imagem_encontrada = False
+for nome_arquivo in ["satoshi.png", "satoshi.jpg", "satoshi.jpeg", "logo.png", "logo.jpg"]:
+    try:
+        st.image(nome_arquivo, use_container_width=True)
+        imagem_encontrada = True
+        break
+    except Exception:
+        continue
+
+if not imagem_encontrada:
     st.title("📡 SatoshiRadar")
+    with st.expander("🖼️ Colocar minha imagem aqui (toque para abrir)"):
+        foto = st.file_uploader("Escolha a imagem do SatoshiRadar na sua galeria:", type=["png", "jpg", "jpeg"])
+        if foto is not None:
+            st.image(foto, use_container_width=True)
 
 st.write("Rastreador on-chain, notas protegidas, alarme BTC, mapa local e espaço gamer. **Sem anúncios.**")
 st.link_button("📸 Seguir no Instagram", LINK_INSTAGRAM, use_container_width=True)
@@ -153,8 +166,8 @@ with t_rastrear:
         st.code(end)
     if st.button("Consultar na Blockchain", type="primary", use_container_width=True) and end:
         try:
-            url_mempool = "https://" + "mempool.space/api/address/" + end.strip()
-            r = requests.get(url_mempool, timeout=10)
+            d_mem = ".".join(["mempool", "space"])
+            r = requests.get("https://" + d_mem + "/api/address/" + end.strip(), timeout=10)
             if r.status_code == 200:
                 ch = r.json()["chain_stats"]
                 rec, gas = ch["funded_txo_sum"] / 1e8, ch["spent_txo_sum"] / 1e8
@@ -192,11 +205,11 @@ with t_mapa:
     cid = st.text_input("Digite sua Cidade e Estado:", value="Timon, MA")
     if st.button("Buscar no Mapa", use_container_width=True) and cid:
         try:
-            url_mapa = "https://" + "nominatim.openstreetmap.org/search"
+            d_osm = ".".join(["nominatim", "openstreetmap", "org"])
             g = requests.get(
-                url_mapa,
+                "https://" + d_osm + "/search",
                 params={"q": cid, "format": "json", "limit": 1},
-                headers={"User-Agent": "SatoshiRadarApp/1.0 (suporte@satoshiradar.app)"},
+                headers={"User-Agent": "SatoshiRadarApp/1.0 (contato@satoshiradar.app)"},
                 timeout=10
             ).json()
             if g:
@@ -213,9 +226,3 @@ with t_gamer:
     st.metric("🪙 Blocos Minerados no Clique", st.session_state.pontos_jogo)
     if st.button("⛏️ Minerar +1 Bloco (Toque Rápido)", type="primary", use_container_width=True):
         st.session_state.pontos_jogo += 1
-        st.rerun()
-    st.markdown("---")
-    g1, g2, g3 = st.columns(3)
-    g1.link_button("🎁 Codiguin FF", "https://garena.com", use_container_width=True)
-    g2.link_button("🕹️ Jogos Grátis Epic", "https://epicgames.com", use_container_width=True)
-    g3.link_button("💎 Recarga FF", "https://recargajogo.com.br", use_container_width=True)
