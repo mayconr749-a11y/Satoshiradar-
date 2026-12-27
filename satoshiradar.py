@@ -1,3 +1,4 @@
+import os
 import streamlit as st
 import requests
 import pandas as pd
@@ -58,22 +59,14 @@ def obter_cotacao():
         pass
     return None, None
 
-# ================= CABECALHO COM IMAGEM =================
-imagem_encontrada = False
-for nome_arquivo in ["satoshi.png", "satoshi.jpg", "satoshi.jpeg", "logo.png", "logo.jpg"]:
-    try:
-        st.image(nome_arquivo, use_container_width=True)
-        imagem_encontrada = True
-        break
-    except Exception:
-        continue
+# ================= CABECALHO AUTOMATICO COM SUA IMAGEM =================
+arquivos_pasta = os.listdir(".")
+imagens = [f for f in arquivos_pasta if f.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))]
 
-if not imagem_encontrada:
+if imagens:
+    st.image(imagens[0], use_container_width=True)
+else:
     st.title("📡 SatoshiRadar")
-    with st.expander("🖼️ Colocar minha imagem aqui (toque para abrir)"):
-        foto = st.file_uploader("Escolha a imagem do SatoshiRadar na sua galeria:", type=["png", "jpg", "jpeg"])
-        if foto is not None:
-            st.image(foto, use_container_width=True)
 
 st.write("Rastreador on-chain, notas protegidas, alarme BTC, mapa local e espaço gamer. **Sem anúncios.**")
 st.link_button("📸 Seguir no Instagram", LINK_INSTAGRAM, use_container_width=True)
@@ -226,3 +219,8 @@ with t_gamer:
     st.metric("🪙 Blocos Minerados no Clique", st.session_state.pontos_jogo)
     if st.button("⛏️ Minerar +1 Bloco (Toque Rápido)", type="primary", use_container_width=True):
         st.session_state.pontos_jogo += 1
+        st.rerun()
+    st.markdown("---")
+    g1, g2, g3 = st.columns(3)
+    g1.link_button("🎁 Codiguin FF", "https://garena.com", use_container_width=True)
+    g2.link_button("🕹️ Jogos Grátis Epic", "https://epicgames.com", use_container_width=True)
